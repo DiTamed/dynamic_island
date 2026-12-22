@@ -1,7 +1,16 @@
 import { create } from "zustand";
 
 export type IslandState = "idle" | "hover" | "expanded" | "notify";
-export type Tab = "overview" | "media" | "pomodoro" | "clipboard" | "tools" | "calendar" | "settings";
+export type Tab =
+  | "overview"
+  | "network"
+  | "media"
+  | "pomodoro"
+  | "clipboard"
+  | "tools"
+  | "calendar"
+  | "convert"
+  | "settings";
 export type PomoMode = "focus" | "break";
 
 export const SIZES: Record<IslandState, { w: number; h: number }> = {

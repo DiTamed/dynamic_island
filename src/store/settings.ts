@@ -1,11 +1,20 @@
 import { create } from "zustand";
+import { invoke } from "@tauri-apps/api/core";
 import { getStore } from "../lib/storage";
+
+export type DockSide = "top" | "left" | "right";
 
 export interface Settings {
   accent: string;
   showStatsOnPill: boolean;
   autoCollapse: boolean;
   notifications: boolean;
+  pdfCard: boolean;
+  zaloCard: boolean;
+  zaloHideBody: boolean;
+  hideOnFullscreen: boolean;
+  dock: DockSide;
+  showClock: boolean;
 }
 
 export const DEFAULTS: Settings = {
@@ -13,6 +22,12 @@ export const DEFAULTS: Settings = {
   showStatsOnPill: true,
   autoCollapse: true,
   notifications: true,
+  pdfCard: true,
+  zaloCard: true,
+  zaloHideBody: false,
+  hideOnFullscreen: true,
+  dock: "top",
+  showClock: true,
 };
 
 interface SettingsStore extends Settings {
@@ -20,22 +35,51 @@ interface SettingsStore extends Settings {
   update: (patch: Partial<Settings>) => void;
 }
 
+const data = (s: Settings): Settings => ({
+  accent: s.accent,
+  showStatsOnPill: s.showStatsOnPill,
+  autoCollapse: s.autoCollapse,
+  notifications: s.notifications,
+  pdfCard: s.pdfCard,
+  zaloCard: s.zaloCard,
+  zaloHideBody: s.zaloHideBody,
+  hideOnFullscreen: s.hideOnFullscreen,
+  dock: s.dock,
+  showClock: s.showClock,
+});
+
+// Rust cần biết các công tắc này (theo dõi PDF, ẩn khi toàn màn hình và kích thước cửa sổ chạy bên Rust)
+function syncFlags(s: Settings) {
+  invoke("set_flags", {
+    pdfCard: s.pdfCard,
+    hideFullscreen: s.hideOnFullscreen,
+  }).catch(() => {});
+}
+function syncDock(s: Settings) {
+  invoke("set_dock", { side: s.dock }).catch(() => {});
+}
+
 export const useSettings = create<SettingsStore>((set, get) => ({
   ...DEFAULTS,
   init: async () => {
     try {
       const s = await getStore();
-      const saved = await s.get<Settings>("settings");
+      const saved = await s.get<Partial<Settings>>("settings");
       if (saved) set({ ...DEFAULTS, ...saved });
     } catch (e) {
       console.error("[settings]", e);
     }
+    const d = data(get());
+    syncFlags(d);
+    syncDock(d);
   },
   update: (patch) => {
     set(patch);
-    const { accent, showStatsOnPill, autoCollapse, notifications } = get();
+    const d = data(get());
+    syncFlags(d);
+    if (patch.dock !== undefined) syncDock(d);
     getStore()
-      .then((s) => s.set("settings", { accent, showStatsOnPill, autoCollapse, notifications }))
+      .then((s) => s.set("settings", d))
       .catch(console.error);
   },
 }));
