@@ -2,9 +2,12 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import CardApp from "./CardApp";
+import DisplayApp from "./components/DisplayApp";
 
-const isCard = new URLSearchParams(window.location.search).get("view") === "card";
+const view = new URLSearchParams(window.location.search).get("view");
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
-  <React.StrictMode>{isCard ? <CardApp /> : <App />}</React.StrictMode>
+  <React.StrictMode>
+    {view === "card" ? <CardApp /> : view === "display" ? <DisplayApp /> : <App />}
+  </React.StrictMode>
 );

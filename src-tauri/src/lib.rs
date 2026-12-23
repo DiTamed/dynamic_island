@@ -3,9 +3,12 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 use sysinfo::System;
-use tauri::{Manager, PhysicalPosition, State};
+use tauri::{Manager, State};
 
 mod convert;
+mod dev;
+mod display;
+mod extras;
 mod pdf_tools;
 mod shell;
 
@@ -758,6 +761,9 @@ pub fn run() {
             None,
         ))
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .manage(SysState(Mutex::new(sys)))
         .manage(CardState(Mutex::new(None)))
         .manage(Flags {
@@ -804,12 +810,28 @@ pub fn run() {
             shell::wifi_connect,
             shell::wifi_disconnect,
             shell::bt_devices,
-            shell::get_displays
+            shell::get_displays,
+            shell::cursor_pos,
+            display::list_displays,
+            display::start_stream,
+            display::stop_stream,
+            display::open_display_card,
+            display::close_display_card,
+            display::project_mode,
+            display::open_cast,
+            dev::git_status,
+            dev::git_fetch,
+            dev::docker_list,
+            dev::docker_action,
+            dev::list_ports,
+            dev::open_local,
+            extras::get_accent,
         ])
         .setup(|app| {
             shell::setup_window(app.handle())?;
             shell::start_hit_test(app.handle().clone());
             shell::start_display_watch(app.handle().clone());
+            extras::register_hotkeys(app.handle());
             start_pdf_watcher(app.handle().clone());
             start_fullscreen_watch(app.handle().clone());
             Ok(())

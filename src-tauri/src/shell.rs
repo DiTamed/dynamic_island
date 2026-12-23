@@ -106,11 +106,19 @@ pub fn set_dock(app: AppHandle, side: String) {
 
 pub fn start_hit_test(app: AppHandle) {
     use windows::Win32::Foundation::POINT;
+    use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_CONTROL};
     use windows::Win32::UI::WindowsAndMessaging::GetCursorPos;
+
+    // Pill thu nhỏ chỉ nhận chuột khi chuột đứng yên trên nó đủ lâu, hoặc đang giữ Ctrl.
+    // Nhờ vậy bấm xuyên được xuống tab trình duyệt nằm dưới pill.
+    const PILL_DWELL: Duration = Duration::from_millis(600);
 
     std::thread::spawn(move || {
         let mut ignoring: Option<bool> = None;
         let mut groups_last: Vec<String> = Vec::new();
+        let mut pill_since: Option<Instant> = None;
+        let mut armed = false;
+        let mut armed_last = false;
 
         loop {
             std::thread::sleep(Duration::from_millis(25));
@@ -127,14 +135,27 @@ pub fn start_hit_test(app: AppHandle) {
             };
             let lx = (pt.x - pos.x) as f64 / scale;
             let ly = (pt.y - pos.y) as f64 / scale;
+            let ctrl = unsafe { GetAsyncKeyState(VK_CONTROL.0 as i32) } < 0;
 
-            let (in_hit, groups) = {
+            let (in_hit, in_pill, groups) = {
                 let st = app.state::<RegionState>();
                 let r = st.0.lock().unwrap_or_else(|e| e.into_inner());
                 let mut g: Vec<String> = Vec::new();
                 let mut hit = false;
+                let mut pill = false;
+                // Đã nhận chuột thì nới biên ra 8px để không bị "rơi" khi chuột sát mép
+                let pill_margin = if armed { 8.0 } else { 2.0 };
                 for q in r.hit.iter() {
-                    if q.contains(lx, ly, 2.0) {
+                    if q.g == "pill" {
+                        if q.contains(lx, ly, pill_margin) {
+                            pill = true;
+                            for name in ["pill", "main"] {
+                                if !g.iter().any(|x| x == name) {
+                                    g.push(name.to_string());
+                                }
+                            }
+                        }
+                    } else if q.contains(lx, ly, 2.0) {
                         hit = true;
                         let name = if q.g.is_empty() { "main" } else { q.g.as_str() };
                         if !g.iter().any(|x| x == name) {
@@ -151,10 +172,24 @@ pub fn start_hit_test(app: AppHandle) {
                     }
                 }
                 g.sort();
-                (hit, g)
+                (hit, pill, g)
             };
 
-            let want_ignore = !in_hit;
+            if in_pill {
+                let since = *pill_since.get_or_insert_with(Instant::now);
+                if !armed && (ctrl || since.elapsed() >= PILL_DWELL) {
+                    armed = true;
+                }
+            } else {
+                pill_since = None;
+                armed = false;
+            }
+            if armed != armed_last {
+                armed_last = armed;
+                let _ = app.emit_to("main", "pill-armed", armed);
+            }
+
+            let want_ignore = !(in_hit || (in_pill && armed));
             if ignoring != Some(want_ignore) && w.set_ignore_cursor_events(want_ignore).is_ok() {
                 ignoring = Some(want_ignore);
             }
@@ -635,4 +670,12 @@ pub fn start_display_watch(app: AppHandle) {
             }
         }
     });
+}
+#[tauri::command]
+pub fn cursor_pos() -> Option<(i32, i32)> {
+    use windows::Win32::Foundation::POINT;
+    use windows::Win32::UI::WindowsAndMessaging::GetCursorPos;
+    let mut pt = POINT::default();
+    unsafe { GetCursorPos(&mut pt) }.ok()?;
+    Some((pt.x, pt.y))
 }

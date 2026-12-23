@@ -189,6 +189,16 @@ export function SettingsTab() {
           on={s.hideOnFullscreen}
           onClick={() => s.update({ hideOnFullscreen: !s.hideOnFullscreen })}
         />
+        <Toggle
+          label="Pill xuyên chuột"
+          on={s.passThrough}
+          onClick={() => s.update({ passThrough: !s.passThrough })}
+        />
+        <Toggle
+          label="Theo màu Windows"
+          on={s.syncAccent}
+          onClick={() => s.update({ syncAccent: !s.syncAccent })}
+        />
       </div>
 
       <button

@@ -30,4 +30,5 @@ src-tauri/gen/schemas
 .env.*
 *.pfx
 *.key
+.keys/
 icon-source.png

@@ -15,6 +15,9 @@ export interface Settings {
   hideOnFullscreen: boolean;
   dock: DockSide;
   showClock: boolean;
+  passThrough: boolean;
+  syncAccent: boolean
+
 }
 
 export const DEFAULTS: Settings = {
@@ -28,6 +31,8 @@ export const DEFAULTS: Settings = {
   hideOnFullscreen: true,
   dock: "top",
   showClock: true,
+  passThrough: true,
+  syncAccent: true,
 };
 
 interface SettingsStore extends Settings {
@@ -46,6 +51,8 @@ const data = (s: Settings): Settings => ({
   hideOnFullscreen: s.hideOnFullscreen,
   dock: s.dock,
   showClock: s.showClock,
+  passThrough: s.passThrough,
+  syncAccent: s.syncAccent,
 });
 
 // Rust cần biết các công tắc này (theo dõi PDF, ẩn khi toàn màn hình và kích thước cửa sổ chạy bên Rust)

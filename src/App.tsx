@@ -1,9 +1,8 @@
-import { useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { invoke } from "@tauri-apps/api/core";
 import {
   ArrowLeftRight, BatteryCharging, BatteryFull, BatteryLow, CalendarDays, Clipboard, Cpu,
-  Globe, House, MemoryStick, Monitor, Music, Plug, Settings, Timer, Volume2, VolumeX, Wrench,
+  Globe, House, MemoryStick, Monitor, Music, Plug, Settings, Terminal, Timer, Volume2, VolumeX, Wrench,
   type LucideIcon,
 } from "lucide-react";
 import { useIsland, SIZES, Tab, fmtTime } from "./store/island";
@@ -26,6 +25,10 @@ import { CalendarTab } from "./components/CalendarTab";
 import { ConvertTab, useFileDrop } from "./components/ConvertTab";
 import { SettingsTab } from "./components/SettingsTab";
 import { NetworkTab } from "./components/NetworkTab";
+import { DevTab } from "./components/DevTab";
+import { usePillHover } from "./hooks/usePillHover";
+import { useAccentSync } from "./hooks/useAccentSync";
+import { useHotkeys } from "./hooks/useHotKeys";
 import { SideControls, RevealZone } from "./components/SideControls";
 import { useDisplays } from "./store/displays";
 import { useDisplaysWatch } from "./hooks/useDisplaysWatch";
@@ -76,6 +79,7 @@ const TABS: { id: Tab; Icon: LucideIcon; title: string }[] = [
   { id: "tools", Icon: Wrench, title: "Công cụ" },
   { id: "calendar", Icon: CalendarDays, title: "Lịch" },
   { id: "convert", Icon: ArrowLeftRight, title: "Chuyển đổi" },
+  { id: "dev", Icon: Terminal, title: "Dev" },
   { id: "settings", Icon: Settings, title: "Cài đặt" },
 ];
 
@@ -94,7 +98,7 @@ export default function App() {
     media,
     pomo,
   } = useIsland();
-  const { accent, showStatsOnPill, dock, showClock } = useSettings();
+  const { showStatsOnPill, dock, showClock, passThrough } = useSettings();
   const revealed = useNetStore((s) => s.revealed);
 
   useBoot();
@@ -108,17 +112,19 @@ export default function App() {
   useDisplaysWatch();
   useReminders();
   useFileDrop();
+  usePillHover();
+  useAccentSync();
+  useHotkeys();
   const hasExtra = useDisplays((s) => s.list.length > 1);
   const left = usePomodoro();
 
-  useEffect(() => {
-    document.documentElement.style.setProperty("--accent", accent);
-  }, [accent]);
 
   const { w, h } = SIZES[state] ?? SIZES.idle;
   const expanded = state === "expanded";
   const notify = state === "notify" && !!toast;
   const pomoActive = pomo.running;
+  // Pill thu nhỏ + bật "xuyên chuột": đánh dấu nhóm "pill", Rust chỉ cho nó nhận chuột khi đã đứng yên đủ lâu hoặc giữ Ctrl
+  const pillPass = passThrough && (state === "idle" || state === "hover" || state === "notify");
 
   const BatteryIcon = !battery.hasBattery
     ? Plug
@@ -153,7 +159,8 @@ export default function App() {
         }}
       >
         <motion.div
-          data-hit
+          id="pill"
+          data-hit={pillPass ? "pill" : "true"}
           onMouseEnter={() => state === "idle" && setState("hover")}
           onMouseLeave={() => state === "hover" && setState("idle")}
           onClick={() => {
@@ -371,6 +378,7 @@ export default function App() {
                       {tab === "tools" && <ToolsTab />}
                       {tab === "calendar" && <CalendarTab />}
                       {tab === "convert" && <ConvertTab />}
+                      {tab === "dev" && <DevTab />}
                       {tab === "settings" && <SettingsTab />}
                     </div>
 

@@ -10,7 +10,9 @@ export type Tab =
   | "tools"
   | "calendar"
   | "convert"
-  | "settings";
+  | "settings"
+  | "dev"
+  | "display";
 export type PomoMode = "focus" | "break";
 
 export const SIZES: Record<IslandState, { w: number; h: number }> = {

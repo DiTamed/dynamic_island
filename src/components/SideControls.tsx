@@ -1,12 +1,14 @@
+import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { invoke } from "@tauri-apps/api/core";
 import {
-  Activity, Bluetooth, Lock, Scissors, Settings, SunMoon, Volume2, VolumeX, Wifi,
+  Activity, Bluetooth, Cast, Lock, Scissors, Settings, SunMoon, Volume2, VolumeX, Wifi,
   type LucideIcon,
 } from "lucide-react";
 import { useNetStore } from "../store/net";
 import { useIsland } from "../store/island";
 import { BluetoothCard, WifiCard } from "./ConnCards";
+import { DisplayPanel } from "./DisplayPanel";
 
 export type Dock = "top" | "left" | "right";
 
@@ -18,7 +20,7 @@ const BTN = 36;
 const GAP = 8;
 const EDGE = 8; // khoảng cách tới mép màn hình khi đặt nút ở trái/phải
 const GROUP_W = BTN * 4 + GAP * 3;
-const COL_H = BTN * 8 + GAP * 7;
+const COL_H = BTN * 9 + GAP * 8;
 export const REVEAL_W = 2 * (SPREAD + GROUP_W + 30);
 
 // Vùng rê chuột để gọi các nút ra. Chỉ phát hiện chuột, không chặn bấm xuống ứng dụng bên dưới.
@@ -88,6 +90,7 @@ export function SideControls({ dock }: { dock: Dock }) {
   const radios = useNetStore((s) => s.radios);
   const panel = useNetStore((s) => s.panel);
   const setPanel = useNetStore((s) => s.setPanel);
+  const [dispOpen, setDispOpen] = useState(false);
   const volume = useIsland((s) => s.volume);
   const setVolume = useIsland((s) => s.setVolume);
 
@@ -96,8 +99,9 @@ export function SideControls({ dock }: { dock: Dock }) {
   const muted = volume.muted || volume.level === 0;
 
   const items = [
-    { id: "wifi", icon: Wifi, title: "Wi-Fi", active: radios.wifi === true, open: panel === "wifi", onClick: () => setPanel(panel === "wifi" ? null : "wifi") },
-    { id: "bt", icon: Bluetooth, title: "Bluetooth", active: radios.bluetooth === true, open: panel === "bluetooth", onClick: () => setPanel(panel === "bluetooth" ? null : "bluetooth") },
+    { id: "wifi", icon: Wifi, title: "Wi-Fi", active: radios.wifi === true, open: panel === "wifi", onClick: () => { setDispOpen(false); setPanel(panel === "wifi" ? null : "wifi"); } },
+    { id: "bt", icon: Bluetooth, title: "Bluetooth", active: radios.bluetooth === true, open: panel === "bluetooth", onClick: () => { setDispOpen(false); setPanel(panel === "bluetooth" ? null : "bluetooth"); } },
+    { id: "disp", icon: Cast, title: "Chiếu màn hình", open: dispOpen, onClick: () => { setPanel(null); setDispOpen(!dispOpen); } },
     { id: "theme", icon: SunMoon, title: "Đổi giao diện sáng/tối", onClick: () => act("theme") },
     { id: "lock", icon: Lock, title: "Khóa máy", onClick: () => act("lock") },
     {
@@ -145,6 +149,7 @@ export function SideControls({ dock }: { dock: Dock }) {
       <AnimatePresence>
         {panel === "wifi" && <WifiCard key="wifi" pos={pos} />}
         {panel === "bluetooth" && <BluetoothCard key="bt" pos={pos} />}
+        {dispOpen && <DisplayPanel key="disp" pos={pos} onClose={() => setDispOpen(false)} />}
       </AnimatePresence>
     </>
   );
