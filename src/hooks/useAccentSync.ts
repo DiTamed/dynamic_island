@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { useSettings } from "../store/settings";
+import { DEFAULT_ACCENT, useSettings } from "../store/settings";
 
 // Chữ trên nút nhấn là màu đen nên màu quá tối thì pha thêm trắng cho dễ đọc
 function brighten(hex: string): string {
@@ -16,9 +16,8 @@ function brighten(hex: string): string {
   return "#" + [r, g, b].map((x) => x.toString(16).padStart(2, "0")).join("");
 }
 
-// Đặt biến CSS --accent: màu bạn chọn, hoặc màu nhấn của Windows khi bật "Theo màu Windows"
+// Đặt biến CSS --accent theo màu Windows hoặc màu mặc định.
 export function useAccentSync() {
-  const accent = useSettings((s) => s.accent);
   const sync = useSettings((s) => s.syncAccent);
 
   useEffect(() => {
@@ -27,16 +26,16 @@ export function useAccentSync() {
     const set = (c: string) => document.documentElement.style.setProperty("--accent", c);
 
     if (!sync) {
-      set(accent);
+      set(DEFAULT_ACCENT);
       return;
     }
     const tick = async () => {
       const c = await invoke<string | null>("get_accent").catch(() => null);
       if (!alive) return;
-      set(c ? brighten(c) : accent);
+      set(c ? brighten(c) : DEFAULT_ACCENT);
       t = window.setTimeout(tick, 30000); // đổi màu trong Cài đặt Windows thì tự theo sau tối đa 30 giây
     };
     tick();
     return () => { alive = false; clearTimeout(t); };
-  }, [accent, sync]);
+  }, [sync]);
 }

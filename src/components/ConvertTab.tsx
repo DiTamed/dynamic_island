@@ -6,6 +6,7 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { ExternalLink, Folder, FolderOpen, Upload, X } from "lucide-react";
 import { getStore } from "../lib/storage";
 import { useIsland } from "../store/island";
+import { useShelf } from "../store/shelf";
 
 const IMG = ["png", "jpg", "jpeg", "webp", "bmp"];
 const OFFICE = ["doc", "docx", "rtf", "odt", "xls", "xlsx", "csv", "ods"];
@@ -184,13 +185,16 @@ export function useFileDrop() {
           if (p.paths.length === 0) return;
           useConvert.setState({ dragging: true });
           const isl = useIsland.getState();
-          isl.setTab("convert");
+          if (isl.tab !== "shelf") isl.setTab("convert"); // đang ở tab Kệ tệp thì giữ nguyên để thả vào kệ
           if (isl.state !== "expanded") isl.setState("expanded");
         } else if (p.type === "leave") {
           useConvert.setState({ dragging: false });
         } else if (p.type === "drop") {
           useConvert.setState({ dragging: false });
-          if (p.paths.length > 0) useConvert.getState().addFiles(p.paths);
+          if (p.paths.length > 0) {
+            if (useIsland.getState().tab === "shelf") useShelf.getState().add(p.paths);
+            else useConvert.getState().addFiles(p.paths);
+          }
         }
       })
       .then((u) => {

@@ -1,8 +1,9 @@
+import { useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { invoke } from "@tauri-apps/api/core";
 import {
   ArrowLeftRight, BatteryCharging, BatteryFull, BatteryLow, CalendarDays, Clipboard, Cpu,
-  Globe, House, MemoryStick, Monitor, Music, Plug, Settings, Terminal, Timer, Volume2, VolumeX, Wrench,
+  Globe, House, Inbox, LayoutGrid, MemoryStick, Monitor, Music, Plug, Settings, Terminal, Timer, Volume2, VolumeX, Wrench,
   type LucideIcon,
 } from "lucide-react";
 import { useIsland, SIZES, Tab, fmtTime } from "./store/island";
@@ -29,6 +30,11 @@ import { DevTab } from "./components/DevTab";
 import { usePillHover } from "./hooks/usePillHover";
 import { useAccentSync } from "./hooks/useAccentSync";
 import { useHotkeys } from "./hooks/useHotKeys";
+import { useGestures } from "./hooks/useGestures";
+import { useSpotlight } from "./store/spotlight";
+import { Spotlight } from "./components/Spotlight";
+import { ShelfTab } from "./components/ShelfTab";
+import { AppsTab } from "./components/AppsTab";
 import { SideControls, RevealZone } from "./components/SideControls";
 import { useDisplays } from "./store/displays";
 import { useDisplaysWatch } from "./hooks/useDisplaysWatch";
@@ -74,9 +80,11 @@ const TABS: { id: Tab; Icon: LucideIcon; title: string }[] = [
   { id: "overview", Icon: House, title: "Tổng quan" },
   { id: "network", Icon: Globe, title: "Mạng" },
   { id: "media", Icon: Music, title: "Nhạc" },
+  { id: "shelf", Icon: Inbox, title: "Kệ tệp" },
   { id: "pomodoro", Icon: Timer, title: "Pomodoro" },
   { id: "clipboard", Icon: Clipboard, title: "Clipboard" },
   { id: "tools", Icon: Wrench, title: "Công cụ" },
+  { id: "apps", Icon: LayoutGrid, title: "Ứng dụng" },
   { id: "calendar", Icon: CalendarDays, title: "Lịch" },
   { id: "convert", Icon: ArrowLeftRight, title: "Chuyển đổi" },
   { id: "dev", Icon: Terminal, title: "Dev" },
@@ -113,6 +121,9 @@ export default function App() {
   useReminders();
   useFileDrop();
   usePillHover();
+  const gestures = useGestures();
+  const spotlightOpen = useSpotlight((s) => s.open);
+  const hoverT = useRef<number | undefined>(undefined);
   useAccentSync();
   useHotkeys();
   const hasExtra = useDisplays((s) => s.list.length > 1);
@@ -161,8 +172,20 @@ export default function App() {
         <motion.div
           id="pill"
           data-hit={pillPass ? "pill" : "true"}
-          onMouseEnter={() => state === "idle" && setState("hover")}
-          onMouseLeave={() => state === "hover" && setState("idle")}
+          {...gestures}
+          onMouseEnter={() => {
+            if (state !== "idle") return;
+            setState("hover");
+            // Hover: rê chuột đứng yên ~0,6 giây thì mở rộng đảo
+            window.clearTimeout(hoverT.current);
+            hoverT.current = window.setTimeout(() => {
+              if (useIsland.getState().state === "hover") setState("expanded");
+            }, 600);
+          }}
+          onMouseLeave={() => {
+            window.clearTimeout(hoverT.current);
+            if (state === "hover") setState("idle");
+          }}
           onClick={() => {
             // Bấm vào đảo thì mở thẳng tab Mạng (tốc độ kết nối)
             if (state === "idle" || state === "hover") setTab("network");
@@ -174,6 +197,7 @@ export default function App() {
             width: w,
             height: h,
             maxWidth: "100%",
+            position: "relative",
             flexShrink: 0,
             background: "#000",
             color: "#fff",
@@ -358,6 +382,8 @@ export default function App() {
 
                       {tab === "network" && <NetworkTab />}
 
+                      {tab === "shelf" && <ShelfTab />}
+
                       {tab === "media" &&
                         (media ? (
                           <MediaCard />
@@ -376,6 +402,7 @@ export default function App() {
                       {tab === "pomodoro" && <PomodoroTab left={left} />}
                       {tab === "clipboard" && <ClipboardTab />}
                       {tab === "tools" && <ToolsTab />}
+                      {tab === "apps" && <AppsTab />}
                       {tab === "calendar" && <CalendarTab />}
                       {tab === "convert" && <ConvertTab />}
                       {tab === "dev" && <DevTab />}
@@ -389,7 +416,7 @@ export default function App() {
                         display: "flex",
                         justifyContent: "center",
                         alignItems: "center",
-                        gap: 4,
+                        gap: 2,
                       }}
                     >
                       {TABS.map((t) => (
@@ -403,7 +430,7 @@ export default function App() {
                             color: tab === t.id ? "#fff" : "#888",
                             border: "none",
                             borderRadius: 12,
-                            padding: "5px 8px",
+                            padding: "5px 6px",
                             display: "flex",
                             alignItems: "center",
                             fontSize: 11,
@@ -417,6 +444,7 @@ export default function App() {
                   </motion.div>
                 )}
               </AnimatePresence>
+              {spotlightOpen && expanded && <Spotlight />}
             </>
           )}
         </motion.div>

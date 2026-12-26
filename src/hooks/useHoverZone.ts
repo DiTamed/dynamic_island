@@ -5,10 +5,9 @@ import { useSettings } from "../store/settings";
 import { useNetStore } from "../store/net";
 import { useTasks } from "../store/tasks";
 import { useConvert } from "../components/ConvertTab";
+import { useSpotlight } from "../store/spotlight";
 
-const typing = () =>
-  document.activeElement instanceof HTMLInputElement ||
-  document.activeElement instanceof HTMLTextAreaElement;
+const typing = () => document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement;
 
 // Rust báo chuột đang nằm trong những nhóm vùng nào ("main" = đảo, nút, card Wi-Fi/BT; "clock" = đồng hồ và card lịch).
 // Cần vì khi cửa sổ xuyên chuột, DOM không nhận được mouseenter/leave.
@@ -20,16 +19,17 @@ export function useHoverZone() {
     let collapseT: number | undefined;
     let clockT: number | undefined;
 
-    listen<string[] | boolean>("hover-zone", (e) => {
-      // Bản Rust cũ gửi true/false, bản mới gửi danh sách nhóm: chấp nhận cả hai
-      const p = e.payload;
-      const groups: string[] = Array.isArray(p) ? p : p ? ["main"] : [];
+    listen<string[]>("hover-zone", (e) => {
+      const groups = e.payload;
+
       // ---- Đảo và thanh nút
-      window.clearTimeout(hideT);
-      window.clearTimeout(collapseT);
       if (groups.includes("main")) {
+        window.clearTimeout(hideT);
+        window.clearTimeout(collapseT);
         useNetStore.getState().setRevealed(true);
       } else {
+        window.clearTimeout(hideT);
+        window.clearTimeout(collapseT);
         // Đang mở card Wi-Fi/Bluetooth thì chờ lâu hơn mới ẩn
         const hasPanel = useNetStore.getState().panel !== null;
         hideT = window.setTimeout(() => {
@@ -42,7 +42,7 @@ export function useHoverZone() {
         collapseT = window.setTimeout(() => {
           const isl = useIsland.getState();
           // Không tự thu nhỏ khi đang mở hộp thoại chọn file hoặc đang chuyển đổi
-          if (isl.state === "expanded" && useSettings.getState().autoCollapse && !useConvert.getState().busy) {
+          if (isl.state === "expanded" && useSettings.getState().autoCollapse && !useConvert.getState().busy && !useSpotlight.getState().open) {
             isl.setState("idle");
           }
         }, 3000);

@@ -4,21 +4,27 @@ use std::process::Command;
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
+/// Alt+Space             : mở/đóng Spotlight (tìm ứng dụng)
 /// Ctrl+Alt+Space        : mở/thu đảo (dùng khi pill đang xuyên chuột)
 /// Ctrl+Alt+Shift+R      : đặt lại giao diện (đóng card, thu đảo, xếp lại cửa sổ)
 /// Ctrl+Alt+Shift+Q      : thoát ứng dụng ngay
 pub fn register_hotkeys(app: &AppHandle) {
     let ca = Modifiers::CONTROL | Modifiers::ALT;
     let cas = Modifiers::CONTROL | Modifiers::ALT | Modifiers::SHIFT;
+    let spotlight = Shortcut::new(Some(Modifiers::ALT), Code::Space);
     let toggle = Shortcut::new(Some(ca), Code::Space);
     let reset = Shortcut::new(Some(cas), Code::KeyR);
     let quit = Shortcut::new(Some(cas), Code::KeyQ);
 
-    let res = app.global_shortcut().on_shortcuts([toggle, reset, quit], move |app, sc, ev| {
+    let res = app.global_shortcut().on_shortcuts([spotlight, toggle, reset, quit], move |app, sc, ev| {
         if ev.state() != ShortcutState::Pressed {
             return;
         }
-        if *sc == toggle {
+        if *sc == spotlight {
+            // Phải lấy focus bàn phím ngay trong lúc phím tắt còn hiệu lực thì Windows mới cho phép
+            crate::spotlight::focus_island(app.clone());
+            let _ = app.emit_to("main", "hotkey-spotlight", ());
+        } else if *sc == toggle {
             let _ = app.emit_to("main", "hotkey-toggle", ());
         } else if *sc == reset {
             for label in ["card", "display"] {

@@ -5,11 +5,18 @@ import { useIsland } from "../store/island";
 export function ClipboardTab() {
   const { clips, removeClip, clearClips } = useIsland();
   const [copied, setCopied] = useState<string | null>(null);
+  const [copyError, setCopyError] = useState<string | null>(null);
 
   const copy = async (text: string) => {
-    await invoke("set_clipboard", { text }).catch(console.error);
-    setCopied(text);
-    setTimeout(() => setCopied((c) => (c === text ? null : c)), 1200);
+    setCopyError(null);
+    try {
+      await invoke("set_clipboard", { text });
+      setCopied(text);
+      setTimeout(() => setCopied((c) => (c === text ? null : c)), 3000);
+    } catch (error) {
+      setCopied(null);
+      setCopyError(String(error));
+    }
   };
 
   if (clips.length === 0) {
@@ -26,6 +33,7 @@ export function ClipboardTab() {
         <span>{clips.length} mục gần đây</span>
         <span style={{ cursor: "pointer" }} onClick={clearClips}>Xóa tất cả</span>
       </div>
+      {copyError && <div style={{ fontSize: 10, color: "#ff8080" }}>Không copy được: {copyError}</div>}
       <div style={{ flex: 1, overflowY: "auto", display: "flex", flexDirection: "column", gap: 4, minHeight: 0 }}>
         {clips.map((c) => (
           <div

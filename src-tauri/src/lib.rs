@@ -10,7 +10,9 @@ mod dev;
 mod display;
 mod extras;
 mod pdf_tools;
+mod shelf;
 mod shell;
+mod spotlight;
 
 struct SysState(Mutex<System>);
 
@@ -359,8 +361,19 @@ async fn get_clipboard() -> Result<Option<String>, String> {
 #[tauri::command]
 async fn set_clipboard(text: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || -> Result<(), String> {
-        let mut cb = arboard::Clipboard::new().map_err(|e| e.to_string())?;
-        cb.set_text(text).map_err(|e| e.to_string())
+        let mut attempt = 0;
+        loop {
+            let result = arboard::Clipboard::new()
+                .and_then(|mut clipboard| clipboard.set_text(text.clone()));
+            match result {
+                Ok(()) => return Ok(()),
+                Err(arboard::Error::ClipboardOccupied) if attempt < 5 => {
+                    attempt += 1;
+                    std::thread::sleep(std::time::Duration::from_millis(20 * attempt));
+                }
+                Err(error) => return Err(format!("không ghi được clipboard: {error}")),
+            }
+        }
     })
     .await
     .map_err(|e| e.to_string())?
@@ -741,9 +754,13 @@ async fn card_action(
     let real = check_pdf(&app, &path)?.to_string_lossy().to_string();
 
     match action.as_str() {
-        "txt" => convert::convert_files("pdf-txt".into(), vec![real]).await,
-        "rotate" => pdf_tools::pdf_tool("pdf-rotate".into(), vec![real], String::new(), 90).await,
-        "split" => pdf_tools::pdf_tool("pdf-split".into(), vec![real], String::new(), 0).await,
+        "txt" => convert::convert_files("pdf-txt".into(), vec![real], None).await,
+        "rotate" => {
+            pdf_tools::pdf_tool("pdf-rotate".into(), vec![real], String::new(), 90, None).await
+        }
+        "split" => {
+            pdf_tools::pdf_tool("pdf-split".into(), vec![real], String::new(), 0, None).await
+        }
         _ => Err("hành động không hợp lệ".into()),
     }
 }
@@ -790,6 +807,7 @@ pub fn run() {
             launch,
             quit_app,
             convert::convert_files,
+            convert::open_output,
             convert::reveal,
             pdf_tools::pdf_tool,
             get_card,
@@ -810,15 +828,7 @@ pub fn run() {
             shell::wifi_connect,
             shell::wifi_disconnect,
             shell::bt_devices,
-            shell::get_displays,
             shell::cursor_pos,
-            display::list_displays,
-            display::start_stream,
-            display::stop_stream,
-            display::open_display_card,
-            display::close_display_card,
-            display::project_mode,
-            display::open_cast,
             dev::git_status,
             dev::git_fetch,
             dev::docker_list,
@@ -826,6 +836,16 @@ pub fn run() {
             dev::list_ports,
             dev::open_local,
             extras::get_accent,
+            display::project_mode,
+            display::open_cast,
+            spotlight::spotlight_search,
+            spotlight::spotlight_launch,
+            spotlight::focus_island,
+            spotlight::restore_focus,
+            spotlight::spotlight_all,
+            shelf::shelf_open,
+            shelf::shelf_reveal,
+            shelf::shelf_copy,
         ])
         .setup(|app| {
             shell::setup_window(app.handle())?;

@@ -1,5 +1,6 @@
 use serde::Serialize;
 use std::{
+    cell::RefCell,
     fs,
     path::{Path, PathBuf},
     process::{Command, Stdio},
@@ -29,7 +30,36 @@ pub(crate) fn stem_of(p: &Path) -> String {
         .unwrap_or_else(|| "file".into())
 }
 
+thread_local! {
+    // Thư mục lưu do người dùng chọn, chỉ có hiệu lực trong luồng đang xử lý lô hiện tại
+    static OUT_DIR: RefCell<Option<PathBuf>> = const { RefCell::new(None) };
+}
+
+pub(crate) struct OutDirGuard;
+
+impl OutDirGuard {
+    pub(crate) fn set(dir: Option<String>) -> OutDirGuard {
+        let d = dir
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .map(PathBuf::from);
+        OUT_DIR.with(|o| *o.borrow_mut() = d);
+        OutDirGuard
+    }
+}
+
+impl Drop for OutDirGuard {
+    fn drop(&mut self) {
+        OUT_DIR.with(|o| *o.borrow_mut() = None);
+    }
+}
+
+// Thư mục đầu ra: ưu tiên thư mục đã chọn, không có thì lưu cạnh file gốc
 pub(crate) fn dir_of(p: &Path) -> Result<PathBuf, String> {
+    if let Some(d) = OUT_DIR.with(|o| o.borrow().clone()) {
+        fs::create_dir_all(&d).map_err(|e| format!("không tạo được thư mục lưu: {e}"))?;
+        return Ok(d);
+    }
     p.parent()
         .map(|d| d.to_path_buf())
         .ok_or_else(|| "không xác định được thư mục".to_string())
@@ -344,8 +374,13 @@ fn office_to_pdf(src: &Path) -> Result<PathBuf, String> {
 // ---------- Lệnh gọi từ giao diện ----------
 
 #[tauri::command]
-pub async fn convert_files(kind: String, files: Vec<String>) -> Result<Vec<ConvResult>, String> {
+pub async fn convert_files(
+    kind: String,
+    files: Vec<String>,
+    out_dir: Option<String>,
+) -> Result<Vec<ConvResult>, String> {
     tauri::async_runtime::spawn_blocking(move || -> Result<Vec<ConvResult>, String> {
+        let _od = OutDirGuard::set(out_dir);
         let mut results = Vec::new();
 
         if kind == "img-pdf" {
@@ -385,6 +420,26 @@ pub fn reveal(path: String) -> Result<(), String> {
     }
     Command::new("explorer")
         .arg(format!("/select,{}", path))
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+// Mở file kết quả (hoặc thư mục) bằng chương trình mặc định. Chỉ cho các loại an toàn.
+#[tauri::command]
+pub fn open_output(path: String) -> Result<(), String> {
+    let p = Path::new(&path);
+    if !p.exists() {
+        return Err("không tìm thấy file".into());
+    }
+    if !p.is_dir() {
+        let ok = ["pdf", "txt", "png", "jpg", "jpeg", "webp", "bmp"];
+        if !ok.contains(&ext_of(p).as_str()) {
+            return Err("loại file này không được mở từ đây".into());
+        }
+    }
+    Command::new("explorer")
+        .arg(&path)
         .spawn()
         .map(|_| ())
         .map_err(|e| e.to_string())

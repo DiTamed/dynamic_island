@@ -9,7 +9,6 @@ import { useNetStore } from "../store/net";
 import { useIsland } from "../store/island";
 import { BluetoothCard, WifiCard } from "./ConnCards";
 import { DisplayPanel } from "./DisplayPanel";
-
 export type Dock = "top" | "left" | "right";
 
 // Khoảng cách từ tâm màn hình tới nút gần nhất (chỉ dùng khi đặt nút ở phía trên).

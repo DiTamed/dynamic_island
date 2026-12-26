@@ -18,7 +18,7 @@ Built with **Tauri 2** (Rust) + **React** + **TypeScript** + **Zustand** + **Fra
 - **Pomodoro**, **Clipboard** (history kept in memory only), **Quick tools**, **Calendar**.
 - **Convert**: images (PNG/JPG/WebP/BMP), images → PDF, PDF → TXT, Word/Excel → PDF, merge / split / rotate PDF. Supports drag and drop, choosing the output folder, and opening results straight from the island.
 - **Dev**: Git status (branch, ahead/behind, changed files, Fetch), Docker containers (start/stop/restart), open localhost ports.
-- **Settings**: accent color, button bar position (top/left/right), per-feature toggles, start with Windows, auto-update.
+- **Settings**: Windows color sync, button bar position (top/left/right), per-feature toggles, start with Windows, auto-update.
 
 **Side button bar** (appears when you move the mouse near the island): Wi-Fi (scan, connect), Bluetooth, screen projection, light/dark theme, lock, mute, screenshot, Task Manager, Windows Settings.
 
@@ -81,10 +81,13 @@ The main window is transparent, always on top and click-through. The Rust side (
 ### Layout
 
 ```
-src/                    React UI
+src/                    React frontend
+  app/                  main island and floating-card app views
   components/           tabs, cards, Spotlight, side button bar
   hooks/                system polling, gestures, hotkeys, updater
-  store/                state (Zustand) and settings persistence
+  lib/                  shared frontend helpers and persistence
+  store/                Zustand state and settings persistence
+  main.tsx              selects the app view for each Tauri window
 src-tauri/src/
   lib.rs                core commands: stats, battery, volume, media, clipboard, cards
   shell.rs              click-through, Wi-Fi/Bluetooth, network, displays
@@ -94,6 +97,8 @@ src-tauri/src/
   spotlight.rs, shelf.rs     Spotlight and the file shelf
   extras.rs             global hotkeys, Windows accent color
 ```
+
+The frontend is grouped by responsibility: app roots live in `src/app`, reusable views in `src/components`, behavior in `src/hooks`, shared helpers in `src/lib`, and persistent state in `src/store`. Rust command modules stay under `src-tauri/src` and are registered from `lib.rs`.
 
 ### Releasing
 

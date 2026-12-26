@@ -12,6 +12,8 @@ export type Tab =
   | "convert"
   | "settings"
   | "dev"
+  | "shelf"
+  | "apps"
   | "display";
 export type PomoMode = "focus" | "break";
 

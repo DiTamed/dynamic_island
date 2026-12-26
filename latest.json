@@ -1,0 +1,11 @@
+{
+  "version": "0.3.2",
+  "notes": "Thêm tab Dev, xem trước màn hình, pill xuyên chuột, phím tắt",
+  "pub_date": "2026-12-23T11:17:52Z",
+  "platforms": {
+    "windows-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRVi9GTWlNSStPMWUrWGxzTlJPeTkvN08zKzhtU08rdHBCby9qbllITzQrZEs5QWIwN1F3R0tkeFU3WFBlSGdZSnp0K0FHamNEL3QwRm1EM0FlOFh3VnhLaTdtbEdwVHcwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MDI0NjQyCWZpbGU6ZHluYW1pYy1pc2xhbmRfMC4zLjBfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjAuMy4wCm9KYnh2a2VpcysyM1FmREg0WkYzSEw2S0w1djZDWENKbTBIOHRiZUJXMFRTejczZkxScktmcHAwTWNBMkVqWGNtYjB3RFI5ZXQ0ZmVGUjFVL01kY0F3PT0K",
+      "url": "https://github.com/DiTamed/dynamic_island/releases/download/v0.3.0/dynamic-island_0.3.0_x64-setup.exe"
+    }
+  }
+}

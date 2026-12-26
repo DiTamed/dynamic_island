@@ -3,7 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
 import { getCurrentWindow, LogicalSize } from "@tauri-apps/api/window";
 import { AlarmClock, FileText, MessageCircle, Pin } from "lucide-react";
-import { getStore } from "./lib/storage";
+import { DEFAULT_ACCENT } from "../store/settings";
 
 interface Card {
   kind: "pdf" | "zalo" | "reminder";
@@ -30,7 +30,7 @@ export default function CardApp() {
   const [pinned, setPinned] = useState(false);
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<Res | null>(null);
-  const [accent, setAccent] = useState("#4ade80");
+  const accent = DEFAULT_ACCENT;
   const ref = useRef<HTMLDivElement>(null);
 
   const pushReminder = (c: Card) =>
@@ -65,11 +65,6 @@ export default function CardApp() {
         return q;
       });
     }).then((u) => { if (alive) unlisten = u; else u(); });
-
-    getStore()
-      .then((s) => s.get<{ accent?: string }>("settings"))
-      .then((s) => alive && s?.accent && setAccent(s.accent))
-      .catch(() => {});
 
     return () => { alive = false; unlisten?.(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps

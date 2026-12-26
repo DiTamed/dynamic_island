@@ -3,9 +3,9 @@ import { invoke } from "@tauri-apps/api/core";
 import { getStore } from "../lib/storage";
 
 export type DockSide = "top" | "left" | "right";
+export const DEFAULT_ACCENT = "#4ade80";
 
 export interface Settings {
-  accent: string;
   showStatsOnPill: boolean;
   autoCollapse: boolean;
   notifications: boolean;
@@ -21,7 +21,6 @@ export interface Settings {
 }
 
 export const DEFAULTS: Settings = {
-  accent: "#4ade80",
   showStatsOnPill: true,
   autoCollapse: true,
   notifications: true,
@@ -41,7 +40,6 @@ interface SettingsStore extends Settings {
 }
 
 const data = (s: Settings): Settings => ({
-  accent: s.accent,
   showStatsOnPill: s.showStatsOnPill,
   autoCollapse: s.autoCollapse,
   notifications: s.notifications,
@@ -72,7 +70,12 @@ export const useSettings = create<SettingsStore>((set, get) => ({
     try {
       const s = await getStore();
       const saved = await s.get<Partial<Settings>>("settings");
-      if (saved) set({ ...DEFAULTS, ...saved });
+      if (saved) {
+        const settings = Object.fromEntries(
+          Object.entries(saved).filter(([key]) => key !== "accent"),
+        ) as Partial<Settings>;
+        set({ ...DEFAULTS, ...settings });
+      }
     } catch (e) {
       console.error("[settings]", e);
     }

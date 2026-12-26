@@ -1,4 +1,4 @@
-use crate::convert::{dir_of, ext_of, guard, stem_of, unique_path, ConvResult};
+use crate::convert::{dir_of, ext_of, guard, stem_of, unique_path, ConvResult, OutDirGuard};
 use lopdf::{dictionary, Document, Object, ObjectId};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -223,8 +223,10 @@ pub async fn pdf_tool(
     files: Vec<String>,
     spec: String,
     angle: i64,
+    out_dir: Option<String>,
 ) -> Result<Vec<ConvResult>, String> {
     tauri::async_runtime::spawn_blocking(move || -> Result<Vec<ConvResult>, String> {
+        let _od = OutDirGuard::set(out_dir);
         let mk = |input: String, r: Result<PathBuf, String>| ConvResult {
             input,
             output: r.as_ref().ok().map(|p| p.to_string_lossy().to_string()),

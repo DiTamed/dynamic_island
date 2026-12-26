@@ -3,7 +3,6 @@ import { invoke } from "@tauri-apps/api/core";
 import { enable, disable, isEnabled } from "@tauri-apps/plugin-autostart";
 import { useSettings, type DockSide } from "../store/settings";
 import { Power } from "lucide-react";
-const COLORS = ["#4ade80", "#38bdf8", "#a78bfa", "#fb923c", "#f472b6"];
 const DOCKS: { id: DockSide; label: string }[] = [
   { id: "top", label: "Trên" },
   { id: "left", label: "Trái" },
@@ -89,33 +88,6 @@ export function SettingsTab() {
         overflowY: "auto",
       }}
     >
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 8,
-          fontSize: 11,
-          flexShrink: 0,
-        }}
-      >
-        <span style={{ opacity: 0.6 }}>Màu chủ đạo</span>
-        {COLORS.map((c) => (
-          <span
-            key={c}
-            onClick={() => s.update({ accent: c })}
-            style={{
-              width: 18,
-              height: 18,
-              borderRadius: 9,
-              background: c,
-              cursor: "pointer",
-              outline: s.accent === c ? "2px solid #fff" : "none",
-              outlineOffset: 2,
-            }}
-          />
-        ))}
-      </div>
-
       <div
         style={{
           display: "flex",
